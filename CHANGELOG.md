@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ## [0.8.4] - 2026-11-25
+### Fixed
+- Fix the sign of the lower bound term in the primal infeasibility check (dense and sparse)
+
+## [0.8.1] - 2026-10-27
 
 # Fixed
 - Workaround ubuntu 22.04 cereal cmake ([#504](https://github.com/Simple-Robotics/proxsuite/pull/504))
