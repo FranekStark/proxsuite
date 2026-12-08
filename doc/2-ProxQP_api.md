@@ -633,6 +633,7 @@ The solver has five status:
 * PROXQP_SOLVED_CLOSEST_PRIMAL_FEASIBLE: the closest feasible problem in L2 sense is solved.
 * PROXQP_DUAL_INFEASIBLE: the problem is dual infeasible.
 * PROXQP_NOT_RUN: the solver has not been run yet.
+* PROXQP_NON_FINITE: the problem data, the initial guess or an iterate contains NaN or infinite values (the bounds may be infinite, but not NaN). The solver stops at the first outer iteration where this is detected.
 
 Infeasibility is detected using the necessary conditions exposed in [section 3.4](https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf). More precisely, primal infeasibility is assumed if the following conditions are matched for some non zeros dy and dz (according to the eps_prim_inf variable set by the user):
 

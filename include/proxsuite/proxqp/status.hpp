@@ -22,7 +22,8 @@ enum struct QPSolverOutput
   PROXQP_SOLVED_CLOSEST_PRIMAL_FEASIBLE, // the closest (in L2 sense) feasible
                                          // problem is solved.
   PROXQP_DUAL_INFEASIBLE,                // the problem is dual infeasible.
-  PROXQP_NOT_RUN                         // the solver has not been run yet.
+  PROXQP_NOT_RUN,                        // the solver has not been run yet.
+  PROXQP_NON_FINITE // the data or an iterate contains NaN or infinite values.
 };
 // INITIAL GUESS STATUS
 enum struct InitialGuessStatus

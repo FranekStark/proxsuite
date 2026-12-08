@@ -1428,6 +1428,14 @@ qp_solve( //
     qpresults.info.dua_res = dual_feasibility_lhs;
     qpresults.info.duality_gap = duality_gap;
 
+    // with a non-finite value none of the stopping tests can pass, and every
+    // inner loop would run up to max_iter_in
+    if (!global_residuals_are_finite(
+          qpmodel, qpresults, qpwork, box_constraints)) {
+      qpresults.info.status = QPSolverOutput::PROXQP_NON_FINITE;
+      break;
+    }
+
     T new_bcl_mu_in(qpresults.info.mu_in);
     T new_bcl_mu_eq(qpresults.info.mu_eq);
     T new_bcl_mu_in_inv(qpresults.info.mu_in_inv);
@@ -1833,6 +1841,11 @@ qp_solve( //
                   << "Solver not run" << std::endl;
         break;
       }
+      case QPSolverOutput::PROXQP_NON_FINITE: {
+        std::cout << "status:         "
+                  << "Non-finite data or iterates" << std::endl;
+        break;
+      }
     }
 
     if (qpsettings.compute_timings)
@@ -1843,9 +1856,12 @@ qp_solve( //
   qpwork.dirty = true;
   qpwork.is_initialized = true; // necessary because we call workspace cleanup
 
-  assert(!std::isnan(qpresults.info.pri_res));
-  assert(!std::isnan(qpresults.info.dua_res));
-  assert(!std::isnan(qpresults.info.duality_gap));
+  assert(qpresults.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(qpresults.info.pri_res));
+  assert(qpresults.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(qpresults.info.dua_res));
+  assert(qpresults.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(qpresults.info.duality_gap));
 
   PROXSUITE_EIGEN_MALLOC_ALLOWED();
 }

@@ -584,6 +584,45 @@ global_dual_residual(Results<T>& qpresults,
 }
 
 /*!
+ * Checks the iterates, the residuals left by global_primal_residual and
+ * global_dual_residual, and the bounds for NaN or infinite values (the bounds
+ * for NaN only, as infinite bounds are allowed). A non-finite value in the data
+ * shows up in the residuals, so the data need not be scanned. The stopping
+ * tests cannot be used for this, because the infinity norms do not reliably
+ * propagate NaN.
+ *
+ * @param qpmodel QP problem model as defined by the user (without any scaling
+ * performed).
+ * @param qpresults solver results.
+ * @param qpwork solver workspace.
+ * @param box_constraints boolean variable for specifying whether the box
+ * constraints are present.
+ */
+template<typename T>
+bool
+global_residuals_are_finite(const Model<T>& qpmodel,
+                            const Results<T>& qpresults,
+                            const Workspace<T>& qpwork,
+                            const bool box_constraints)
+{
+  if (!qpresults.x.allFinite() || !qpresults.y.allFinite() ||
+      !qpresults.z.allFinite()) {
+    return false;
+  }
+  if (!qpresults.se.allFinite() || !qpwork.dual_residual_scaled.allFinite() ||
+      !qpwork.primal_residual_in_scaled_up.head(qpmodel.n_in).allFinite()) {
+    return false;
+  }
+  if (qpmodel.l.hasNaN() || qpmodel.u.hasNaN()) {
+    return false;
+  }
+  if (box_constraints && (qpmodel.l_box.hasNaN() || qpmodel.u_box.hasNaN())) {
+    return false;
+  }
+  return true;
+}
+
+/*!
  * Computes the complementarity residual of the unscaled inequality constraints,
  * see helpers::complementarity_residual.
  *

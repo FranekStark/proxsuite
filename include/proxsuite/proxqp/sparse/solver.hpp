@@ -797,6 +797,18 @@ qp_solve(Results<T>& results,
                  precond,
                  data) <= settings.eps_complementarity_abs;
       };
+      // NaN or infinite values in the iterates, the residuals left by
+      // unscaled_primal_dual_residual, or the bounds (NaN only, as infinite
+      // bounds are allowed). A non-finite value in the data shows up in the
+      // residuals, and the infinity norms of the stopping tests do not reliably
+      // propagate NaN.
+      auto is_finite = [&]() -> bool {
+        return x_e.allFinite() && y_e.allFinite() && z_e.allFinite() &&
+               primal_residual_eq_scaled.allFinite() &&
+               primal_residual_in_scaled_up.allFinite() &&
+               dual_residual_scaled.allFinite() && !data.l.hasNaN() &&
+               !data.u.hasNaN();
+      };
       // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
       VEG_BIND( // ?
@@ -861,6 +873,14 @@ qp_solve(Results<T>& results,
         precond.scale_primal_in_place(VectorViewMut<T>{ from_eigen, x_e });
         precond.scale_dual_in_place_eq(VectorViewMut<T>{ from_eigen, y_e });
         precond.scale_dual_in_place_in(VectorViewMut<T>{ from_eigen, z_e });
+      }
+      // with a non-finite value none of the stopping tests can pass, and every
+      // inner loop would run up to max_iter_in
+      if (!is_finite()) {
+        results.info.pri_res = primal_feasibility_lhs;
+        results.info.dua_res = dual_feasibility_lhs;
+        results.info.status = QPSolverOutput::PROXQP_NON_FINITE;
+        break;
       }
       if (is_primal_feasible(primal_feasibility_lhs) &&
           is_dual_feasible(dual_feasibility_lhs) && is_complementary()) {
@@ -1671,6 +1691,11 @@ qp_solve(Results<T>& results,
                   << "Solver not run" << std::endl;
         break;
       }
+      case QPSolverOutput::PROXQP_NON_FINITE: {
+        std::cout << "status:         "
+                  << "Non-finite data or iterates" << std::endl;
+        break;
+      }
     }
     if (settings.compute_timings)
       std::cout << "run time [μs]:  " << results.info.solve_time << std::endl;
@@ -1678,9 +1703,12 @@ qp_solve(Results<T>& results,
               << std::endl;
   }
 
-  assert(!std::isnan(results.info.pri_res));
-  assert(!std::isnan(results.info.dua_res));
-  assert(!std::isnan(results.info.duality_gap));
+  assert(results.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(results.info.pri_res));
+  assert(results.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(results.info.dua_res));
+  assert(results.info.status == QPSolverOutput::PROXQP_NON_FINITE ||
+         !std::isnan(results.info.duality_gap));
 
   work.set_dirty();
 }
