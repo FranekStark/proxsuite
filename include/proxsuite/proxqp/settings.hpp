@@ -141,6 +141,9 @@ struct Settings
   bool primal_infeasibility_solving;
   isize frequence_infeasibility_check;
   T default_H_eigenvalue_estimate;
+
+  bool check_complementarity;
+  T eps_complementarity_abs;
   /*!
    * Default constructor.
    * @param default_rho default rho parameter of result class
@@ -208,6 +211,11 @@ struct Settings
    * quadratic cost H
    * @param default_H_eigenvalue_estimate default H eigenvalue estimate (i.e.,
    * if we make a model update and H does not change this one is used)
+   * @param check_complementarity If set to true, the complementarity residual
+   * (see helpers::complementarity_residual) is included in the stopping
+   * criterion. Without it, a point whose multipliers sit on inactive
+   * constraints can be reported as solved.
+   * @param eps_complementarity_abs absolute complementarity stopping criterion.
    */
 
   Settings(
@@ -257,7 +265,9 @@ struct Settings
     SparseBackend sparse_backend = SparseBackend::Automatic,
     bool primal_infeasibility_solving = false,
     isize frequence_infeasibility_check = 1,
-    T default_H_eigenvalue_estimate = 0.)
+    T default_H_eigenvalue_estimate = 0.,
+    bool check_complementarity = false,
+    T eps_complementarity_abs = 1.e-5)
     : default_mu_eq(default_mu_eq)
     , default_mu_in(default_mu_in)
     , alpha_bcl(alpha_bcl)
@@ -300,6 +310,8 @@ struct Settings
     , primal_infeasibility_solving(primal_infeasibility_solving)
     , frequence_infeasibility_check(frequence_infeasibility_check)
     , default_H_eigenvalue_estimate(default_H_eigenvalue_estimate)
+    , check_complementarity(check_complementarity)
+    , eps_complementarity_abs(eps_complementarity_abs)
   {
     switch (dense_backend) {
       case DenseBackend::PrimalDualLDLT:
@@ -366,7 +378,9 @@ operator==(const Settings<T>& settings1, const Settings<T>& settings2)
     settings1.frequence_infeasibility_check ==
       settings2.frequence_infeasibility_check &&
     settings1.default_H_eigenvalue_estimate ==
-      settings2.default_H_eigenvalue_estimate;
+      settings2.default_H_eigenvalue_estimate &&
+    settings1.check_complementarity == settings2.check_complementarity &&
+    settings1.eps_complementarity_abs == settings2.eps_complementarity_abs;
   return value;
 }
 

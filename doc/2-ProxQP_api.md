@@ -79,6 +79,14 @@ It is important to note that this stopping criterion on primal and dual residual
 
 where \f$[z]_+\f$ and \f$[z]_-\f$ stand for the z projection onto the positive and negative orthant. ProxQP provides the ``check_duality_gap`` option to include this duality gap in the stopping criterion. Note that it is disabled by default, as other solvers don't check this criterion in general. Enable this option if you want a stronger guarantee that your solution is optimal. ProxQP will then check the same termination condition as SCS (for more details see, e.g., SCS's [optimality conditions checks](https://www.cvxgrp.org/scs/algorithm/index.html#optimality-conditions) as well as [section 7.2](https://doi.org/10.1137/20M1366307) in the corresponding paper). The absolute and relative thresholds \f$\epsilon^{\text{gap}}_{\text{abs}}, \epsilon^{\text{gap}}_{\text{rel}}\f$ for the duality gap can differ from those \f$\epsilon_{\text{abs}}, \epsilon_{\text{rel}}\f$ for residuals because, contrary to residuals which result from an infinite norm, the duality gap scales with the square root of the problem dimension (thus it is numerically harder to achieve a given duality gap for larger problems). A recommended choice is \f$\epsilon^{\text{gap}}_{\text{abs}} = \epsilon_{\text{abs}} \sqrt{\max(n, n_{\text{eq}}, n_{\text{ineq}})}\f$. Note finally that meeting all residual and duality-gap criteria can be difficult for ill-conditioned problems.
 
+The duality gap only sums the multipliers of constraints in the active set, so a point whose multipliers sit on inactive constraints can pass the residual and duality-gap tests although it is not a KKT point. The ``check_complementarity`` option additionally requires
+
+\f{equation}{
+r_c := \max_i \min(|z_i|, d_i) \leq \epsilon^{\text{comp}}_{\text{abs}},
+\f}
+
+where \f$d_i\f$ is the distance of \f$(Cx)_i\f$ from the bound that \f$z_i\f$ belongs to (\f$u_i\f$ for \f$z_i > 0\f$, \f$l_i\f$ for \f$z_i < 0\f$). The residual is zero exactly at complementary points and stays finite for infinite bounds.
+
 Finally, note that ProxQP has a specific feature for handling primal infeasibility. More precisely, if the problem appears to be primal infeasible, it will solve the closest primal feasible problem in \f$\ell_2\f$ sense, and (x,y,z) will satisfy.
 
 \f{equation}{
@@ -391,6 +399,8 @@ In this table, you have the three columns from left to right: the name of the se
 | check_duality_gap                   | False                              | If set to true, include the duality gap in absolute and relative stopping criteria.
 | eps_duality_gap_abs                 | 1.E-4                              | Asbolute duality-gap stopping criterion of the solver.
 | eps_duality_gap_rel                 | 0                                  | Relative duality-gap stopping criterion of the solver.
+| check_complementarity               | False                              | If set to true, include the complementarity residual in the stopping criterion.
+| eps_complementarity_abs             | 1.E-5                              | Absolute complementarity stopping criterion of the solver.
 | VERBOSE                             | False                              | If set to true, the solver prints information at each loop.
 | default_rho                         | 1.E-6                              | Default rho parameter of result class (i.e., for each initial guess, except WARM_START_WITH_PREVIOUS_RESULT, after a new solve or update, the solver initializes rho to this value).
 | default_mu_eq                       | 1.E-3                              | Default mu_eq parameter of result class (i.e., for each initial guess, except WARM_START_WITH_PREVIOUS_RESULT, after a new solve or update, the solver initializes mu_eq to this value).

@@ -54,7 +54,9 @@ serialize(Archive& archive, proxsuite::proxqp::Settings<T>& settings)
           CEREAL_NVP(settings.eps_dual_inf),
           CEREAL_NVP(settings.bcl_update),
           CEREAL_NVP(settings.sparse_backend),
-          CEREAL_NVP(settings.primal_infeasibility_solving));
+          CEREAL_NVP(settings.primal_infeasibility_solving),
+          CEREAL_NVP(settings.check_complementarity),
+          CEREAL_NVP(settings.eps_complementarity_abs));
 }
 } // namespace cereal
 

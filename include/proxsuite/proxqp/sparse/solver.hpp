@@ -785,6 +785,18 @@ qp_solve(Results<T>& results,
 
         return dual_feasibility_lhs <= rhs_dua;
       };
+      // needs the scaled Cx in primal_residual_in_scaled_up, as left by
+      // unscaled_primal_dual_residual
+      auto is_complementary = [&]() -> bool {
+        if (!settings.check_complementarity) {
+          return true;
+        }
+        return detail::unscaled_complementarity_residual(
+                 detail::vec_mut(primal_residual_in_scaled_up),
+                 detail::vec_mut(z_e),
+                 precond,
+                 data) <= settings.eps_complementarity_abs;
+      };
       // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
       VEG_BIND( // ?
@@ -851,7 +863,7 @@ qp_solve(Results<T>& results,
         precond.scale_dual_in_place_in(VectorViewMut<T>{ from_eigen, z_e });
       }
       if (is_primal_feasible(primal_feasibility_lhs) &&
-          is_dual_feasible(dual_feasibility_lhs)) {
+          is_dual_feasible(dual_feasibility_lhs) && is_complementary()) {
         if (settings.check_duality_gap) {
           if (std::fabs(results.info.duality_gap) <=
               settings.eps_duality_gap_abs +
@@ -1445,7 +1457,7 @@ qp_solve(Results<T>& results,
                                               stack));
 
       if (is_primal_feasible(primal_feasibility_lhs_new) &&
-          is_dual_feasible(dual_feasibility_lhs_new)) {
+          is_dual_feasible(dual_feasibility_lhs_new) && is_complementary()) {
         if (settings.check_duality_gap) {
           if (std::fabs(results.info.duality_gap) <=
               settings.eps_duality_gap_abs +

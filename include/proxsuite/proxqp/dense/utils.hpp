@@ -583,6 +583,54 @@ global_dual_residual(Results<T>& qpresults,
   }
 }
 
+/*!
+ * Computes the complementarity residual of the unscaled inequality constraints,
+ * see helpers::complementarity_residual.
+ *
+ * Needs the unscaled [Cx; x] in qpwork.primal_residual_in_scaled_up, as left
+ * by global_primal_residual.
+ *
+ * @param qpmodel QP problem model as defined by the user (without any scaling
+ * performed).
+ * @param qpresults solver results.
+ * @param qpwork solver workspace.
+ * @param ruiz ruiz preconditioner.
+ * @param box_constraints boolean variable for specifying whether the box
+ * constraints are present.
+ */
+template<typename T>
+T
+global_complementarity_residual(const Model<T>& qpmodel,
+                                Results<T>& qpresults,
+                                const Workspace<T>& qpwork,
+                                const preconditioner::RuizEquilibration<T>& ruiz,
+                                const bool box_constraints)
+{
+  ruiz.unscale_dual_in_place_in(
+    VectorViewMut<T>{ from_eigen, qpresults.z.head(qpmodel.n_in) });
+  T residual = helpers::complementarity_residual(
+    qpwork.primal_residual_in_scaled_up.head(qpmodel.n_in),
+    qpresults.z.head(qpmodel.n_in),
+    qpmodel.l,
+    qpmodel.u);
+  ruiz.scale_dual_in_place_in(
+    VectorViewMut<T>{ from_eigen, qpresults.z.head(qpmodel.n_in) });
+
+  if (box_constraints) {
+    ruiz.unscale_box_dual_in_place_in(
+      VectorViewMut<T>{ from_eigen, qpresults.z.tail(qpmodel.dim) });
+    residual = std::max(residual,
+                        helpers::complementarity_residual(
+                          qpwork.primal_residual_in_scaled_up.tail(qpmodel.dim),
+                          qpresults.z.tail(qpmodel.dim),
+                          qpmodel.l_box,
+                          qpmodel.u_box));
+    ruiz.scale_box_dual_in_place_in(
+      VectorViewMut<T>{ from_eigen, qpresults.z.tail(qpmodel.dim) });
+  }
+  return residual;
+}
+
 } // namespace dense
 } // namespace proxqp
 } // namespace proxsuite

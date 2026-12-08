@@ -1492,7 +1492,14 @@ qp_solve( //
           VectorViewMut<T>{ from_eigen, qpresults.z.tail(qpmodel.dim) });
       }
     }
-    if (is_primal_feasible && is_dual_feasible) {
+    bool is_complementary = true;
+    if (qpsettings.check_complementarity && is_primal_feasible &&
+        is_dual_feasible) {
+      is_complementary = global_complementarity_residual(
+                           qpmodel, qpresults, qpwork, ruiz, box_constraints) <=
+                         qpsettings.eps_complementarity_abs;
+    }
+    if (is_primal_feasible && is_dual_feasible && is_complementary) {
       if (qpsettings.check_duality_gap) {
         if (std::fabs(qpresults.info.duality_gap) <=
             qpsettings.eps_duality_gap_abs +
@@ -1644,8 +1651,15 @@ qp_solve( //
            std::max(dual_feasibility_rhs_3, dual_feasibility_rhs_0),
            std::max(dual_feasibility_rhs_1, qpwork.dual_feasibility_rhs_2)));
 
+    is_complementary = true;
+    if (qpsettings.check_complementarity && is_primal_feasible &&
+        is_dual_feasible) {
+      is_complementary = global_complementarity_residual(
+                           qpmodel, qpresults, qpwork, ruiz, box_constraints) <=
+                         qpsettings.eps_complementarity_abs;
+    }
     if (is_primal_feasible) {
-      if (is_dual_feasible) {
+      if (is_dual_feasible && is_complementary) {
         if (qpsettings.check_duality_gap) {
           if (std::fabs(qpresults.info.duality_gap) <=
               qpsettings.eps_duality_gap_abs +

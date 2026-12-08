@@ -583,6 +583,34 @@ global_dual_residual_infeasibility(VectorViewMut<T> Adx,
 }
 
 /*!
+ * Computes the complementarity residual of the unscaled inequality constraints,
+ * see helpers::complementarity_residual.
+ *
+ * @param primal_residual_in_scaled_up scaled Cx, as left by
+ * unscaled_primal_dual_residual; restored on return.
+ * @param z_e scaled inequality multipliers; restored on return.
+ * @param precond preconditioner.
+ * @param data model of the problem.
+ */
+template<typename T, typename I, typename P>
+auto
+unscaled_complementarity_residual(VecMapMut<T> primal_residual_in_scaled_up,
+                                  VecMapMut<T> z_e,
+                                  const P& precond,
+                                  Model<T, I> const& data) -> T
+{
+  precond.unscale_primal_residual_in_place_in(
+    { proxqp::from_eigen, primal_residual_in_scaled_up });
+  precond.unscale_dual_in_place_in({ proxqp::from_eigen, z_e });
+  T residual = helpers::complementarity_residual(
+    primal_residual_in_scaled_up, z_e, data.l, data.u);
+  precond.scale_dual_in_place_in({ proxqp::from_eigen, z_e });
+  precond.scale_primal_residual_in_place_in(
+    { proxqp::from_eigen, primal_residual_in_scaled_up });
+  return residual;
+}
+
+/*!
  * Derives the global primal and dual residual of the QP problem for determining
  * whether the solution is reached (at the desired accuracy).
  *
